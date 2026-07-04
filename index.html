@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Architecture Diagram Agent</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: #f6f7f9;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+    }
+
+    .pane {
+      height: calc(100vh - 116px);
+      min-height: 520px;
+      background: #ffffff;
+      border: 1px solid #dee2e6;
+      border-radius: 8px;
+    }
+
+    .diagram-box {
+      min-height: 0;
+      overflow: auto;
+    }
+
+    #diagram-container {
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f8f9fa;
+    }
+
+    #raw-code-output {
+      min-height: 260px;
+      white-space: pre-wrap;
+      background: #f1f3f5;
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      font-size: 0.875rem;
+    }
+
+    @media (max-width: 767.98px) {
+      .pane {
+        height: auto;
+        min-height: 420px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell container-fluid py-4">
+    <h1 class="h3 text-center fw-bold text-primary mb-4">AI 소스코드 비즈니스 플로우 시각화 에이전트</h1>
+
+    <div class="row g-3">
+      <section class="col-md-5">
+        <div class="pane p-3 d-flex flex-column gap-3">
+          <div>
+            <h2 class="h5">1. 분석 요청 입력</h2>
+            <label class="form-label text-muted small" for="user-query">질문 또는 분석하고 싶은 흐름</label>
+            <input
+              type="text"
+              id="user-query"
+              class="form-control"
+              placeholder="예: AuthController의 로그인 로직을 플로우차트로 그려줘"
+            >
+          </div>
+
+          <button class="btn btn-primary w-100 fw-bold" id="send-btn" type="button">
+            다이어그램 생성하기
+          </button>
+
+          <div class="d-flex flex-column flex-grow-1 min-vh-0">
+            <h2 class="h5">2. 에이전트 출력 코드</h2>
+            <pre id="raw-code-output" class="flex-grow-1 p-3 mb-0">에이전트가 생성한 Mermaid 코드가 여기에 표시됩니다.</pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="col-md-7">
+        <div class="pane p-3 d-flex flex-column gap-3">
+          <h2 class="h5 mb-0">3. 실시간 다이어그램 뷰어</h2>
+          <div class="diagram-box flex-grow-1 border rounded">
+            <div id="diagram-container">
+              <div id="mermaid-render-zone" class="mermaid text-center text-muted p-3">
+                Mermaid 다이어그램이 여기에 렌더링됩니다.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'neutral',
+      securityLevel: 'strict'
+    });
+
+    window.mermaid = mermaid;
+  </script>
+
+  <script>
+    const sendButton = document.getElementById('send-btn');
+    const queryInput = document.getElementById('user-query');
+    const codeOutput = document.getElementById('raw-code-output');
+    const renderZone = document.getElementById('mermaid-render-zone');
+
+    async function renderMermaid(mermaidCode) {
+      renderZone.removeAttribute('data-processed');
+      renderZone.textContent = mermaidCode;
+      await window.mermaid.run({ nodes: [renderZone] });
+    }
+
+    async function requestDiagram() {
+      const query = queryInput.value.trim();
+
+      if (!query) {
+        codeOutput.textContent = '질문을 입력해주세요.';
+        queryInput.focus();
+        return;
+      }
+
+      sendButton.disabled = true;
+      sendButton.textContent = '생성 중...';
+      codeOutput.textContent = '에이전트가 코드를 분석 중입니다...';
+      renderZone.textContent = '';
+      renderZone.removeAttribute('data-processed');
+
+      try {
+        const response = await fetch('http://127.0.0.1:8000/api/generate-diagram', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query })
+        });
+
+        if (!response.ok) {
+          throw new Error(`백엔드 응답 오류: ${response.status}`);
+        }
+
+        const data = await response.json();
+        const mermaidCode = data.mermaid_code;
+
+        if (!mermaidCode) {
+          throw new Error('응답에 mermaid_code가 없습니다.');
+        }
+
+        codeOutput.textContent = mermaidCode;
+        await renderMermaid(mermaidCode);
+      } catch (error) {
+        console.error(error);
+        codeOutput.textContent = '에러가 발생했습니다. 백엔드 서버와 응답 형식을 확인하세요.';
+        renderZone.textContent = '다이어그램을 렌더링할 수 없습니다.';
+      } finally {
+        sendButton.disabled = false;
+        sendButton.textContent = '다이어그램 생성하기';
+      }
+    }
+
+    sendButton.addEventListener('click', requestDiagram);
+    queryInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        requestDiagram();
+      }
+    });
+  </script>
+</body>
+</html>

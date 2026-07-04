@@ -1,0 +1,35 @@
+# 04. Mermaid 생성 프롬프트/규칙 설계
+
+## 목표
+
+- LLM이 항상 렌더링 가능한 Mermaid 코드를 만들도록 출력 규칙을 정한다.
+
+## 할 일
+
+- 지원할 Mermaid 문법 범위 정리
+- 금지할 출력 형식 정리
+- 코드블록 마크다운 제거 규칙 작성
+- 한글 노드명 처리 규칙 작성
+- 실패 시 fallback Mermaid 템플릿 정의
+
+## 완료 기준
+
+- Mermaid 코드만 안정적으로 추출할 수 있다.
+- 프론트엔드 Mermaid 렌더링 실패율이 낮아진다.
+
+## 기준 변경
+
+- MVP 안정성을 위해 프론트엔드 Mermaid CDN을 `mermaid@11`로 통일한다.
+- Mermaid 생성 규칙은 Mermaid 11 공식 문법 기준으로 작성한다.
+- 지원 범위는 `flowchart TD`와 `sequenceDiagram`으로 제한한다.
+
+## 진행 상태
+
+- 완료: `index.html` Mermaid CDN을 `mermaid@11`로 변경
+- 완료: 지원할 Mermaid 문법 범위 정리
+- 완료: 금지할 출력 형식 정리
+- 완료: 코드블록 마크다운 제거 규칙 작성
+- 완료: 한글 노드명 처리 규칙 작성
+- 완료: 실패 시 fallback Mermaid 템플릿 정의
+- 완료: `docs/mermaid_rules.md` 작성
+- 다음: 백엔드 Mermaid 생성 로직이 이 규칙을 사용하도록 분리
